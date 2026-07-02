@@ -1,0 +1,725 @@
+    <!DOCTYPE html>
+    <html lang="uz" data-theme="light">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>EduAI PRO - Innovatsion Ta'lim Platformasi</title>
+        
+        <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+        <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+        <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+        <style>
+            /* --- 1. GLOBAL STILLAR VA DIZAYN TIZIMI --- */
+            :root {
+                --bg-color: #f8fafc;
+                --card-bg: #ffffff;
+                --text-color: #0f172a;
+                --text-muted: #64748b;
+                --primary: #4f46e5;
+                --primary-hover: #4338ca;
+                --success: #10b981;
+                --danger: #ef4444;
+                --warning: #f59e0b;
+                --border: #e2e8f0;
+                --shadow: 0 10px 15px -3px rgba(0,0,0,0.05);
+            }
+
+            [data-theme="dark"] {
+                --bg-color: #090d16;
+                --card-bg: #131c2e;
+                --text-color: #f8fafc;
+                --text-muted: #94a3b8;
+                --border: #1e293b;
+                --shadow: 0 10px 15px -3px rgba(0,0,0,0.3);
+            }
+
+            * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Plus Jakarta Sans', sans-serif; }
+            body { background-color: var(--bg-color); color: var(--text-color); display: flex; min-height: 100vh; overflow-x: hidden; }
+
+            /* --- 2. AUTH SCREEN --- */
+            #auth-screen { position: fixed; inset: 0; background: var(--bg-color); z-index: 10000; display: flex; align-items: center; justify-content: center; padding: 20px; }
+            .auth-card { background: var(--card-bg); padding: 35px; border-radius: 24px; box-shadow: var(--shadow); width: 100%; max-width: 420px; border: 1px solid var(--border); text-align: center; }
+            .auth-tabs { display: flex; gap: 10px; margin-bottom: 25px; background: var(--bg-color); padding: 5px; border-radius: 12px; }
+            .auth-tab { flex: 1; padding: 10px; border: none; background: none; color: var(--text-muted); font-weight: 700; cursor: pointer; border-radius: 8px; transition: 0.3s; }
+            .auth-tab.active { background: var(--card-bg); color: var(--primary); box-shadow: var(--shadow); }
+
+            /* --- 3. NAVIGATSIYA (SIDEBAR) --- */
+            aside { width: 280px; background: var(--card-bg); border-right: 1px solid var(--border); display: flex; flex-direction: column; position: fixed; height: 100vh; z-index: 1000; transition: 0.3s; }
+            .nav-menu { list-style: none; padding: 20px 15px; flex: 1; overflow-y: auto; }
+            .nav-item { display: flex; align-items: center; gap: 12px; padding: 12px 16px; color: var(--text-muted); text-decoration: none; border-radius: 12px; margin-bottom: 5px; cursor: pointer; font-weight: 600; transition: 0.2s; }
+            .nav-item.active, .nav-item:hover { background: var(--primary); color: white; }
+
+            /* --- 4. ASOSIY KONTENT MAKON --- */
+            main { margin-left: 280px; flex: 1; display: flex; flex-direction: column; min-height: 100vh; width: calc(100% - 280px); transition: 0.3s; }
+            .content-wrap { padding: 30px; flex: 1; }
+            
+            header { background: var(--card-bg); padding: 15px 25px; border-radius: 16px; display: flex; justify-content: space-between; align-items: center; margin-bottom: 30px; box-shadow: var(--shadow); border: 1px solid var(--border); }
+            .btn-toggle { display: none; background: none; border: none; font-size: 24px; color: var(--text-color); cursor: pointer; }
+
+            /* --- 5. DARSLAR MODAL VA BOX EFFEKTLARI --- */
+            .lesson-card { background: var(--card-bg); padding: 20px; border-radius: 20px; border: 1px solid var(--border); box-shadow: var(--shadow); cursor: pointer; transition: 0.3s; display: flex; flex-direction: column; justify-content: space-between; min-height: 180px; }
+            .lesson-card:hover { transform: translateY(-5px); border-color: var(--primary); }
+            
+            .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 5000; display: none; align-items: center; justify-content: center; padding: 20px; }
+            .modal-content { background: var(--card-bg); padding: 30px; border-radius: 24px; max-width: 600px; width: 100%; border: 1px solid var(--border); position: relative; max-height: 90vh; overflow-y: auto; }
+            .close-modal { position: absolute; top: 20px; right: 20px; background: none; border: none; font-size: 20px; color: var(--text-muted); cursor: pointer; }
+
+            /* --- 6. SAHIFALAR VA KOMPONENTLAR --- */
+            .page { display: none; animation: fadeIn 0.4s ease; }
+            .page.active { display: block; }
+            @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+            .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 20px; }
+            .card { background: var(--card-bg); padding: 25px; border-radius: 20px; border: 1px solid var(--border); box-shadow: var(--shadow); margin-bottom: 20px; }
+            .btn { background: var(--primary); color: white; border: none; padding: 12px 20px; border-radius: 12px; cursor: pointer; font-weight: 700; width: 100%; transition: 0.3s; display: inline-block; text-align: center; text-decoration: none; }
+            .btn:hover { background: var(--primary-hover); transform: translateY(-2px); }
+
+            .timer-badge { background: #fee2e2; color: #ef4444; padding: 12px 24px; border-radius: 12px; font-weight: 800; font-size: 20px; display: inline-flex; align-items: center; gap: 10px; margin-bottom: 25px; border: 1px solid #fecaca; }
+            .leaderboard-table { width: 100%; border-collapse: collapse; margin-top: 15px; }
+            .leaderboard-table th, .leaderboard-table td { padding: 15px; text-align: left; border-bottom: 1px solid var(--border); }
+            .my-rank { background: #eef2ff !important; font-weight: 800; border: 2px solid var(--primary); }
+            [data-theme="dark"] .my-rank { background: #1e293b !important; }
+
+            /* --- 7. FOOTER SYSTEM --- */
+            footer { background: var(--card-bg); border-top: 1px solid var(--border); padding: 50px 30px 20px 30px; margin-top: 50px; }
+            .footer-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 40px; max-width: 1200px; margin: 0 auto; }
+            .footer-col h4 { color: var(--primary); margin-bottom: 20px; font-weight: 800; }
+            .footer-col p { font-size: 14px; color: var(--text-muted); line-height: 1.6; }
+            .footer-links { list-style: none; }
+            .footer-links li { margin-bottom: 12px; }
+            .footer-links a { color: var(--text-muted); text-decoration: none; font-size: 14px; transition: 0.2s; }
+            .footer-links a:hover { color: var(--primary); padding-left: 5px; }
+            .social-icons { display: flex; gap: 15px; margin-top: 20px; }
+            .social-icons a { width: 35px; height: 35px; background: var(--bg-color); border-radius: 50%; display: flex; align-items: center; justify-content: center; color: var(--primary); text-decoration: none; transition: 0.3s; border: 1px solid var(--border); }
+            .social-icons a:hover { background: var(--primary); color: white; transform: translateY(-3px); }
+            .footer-bottom { border-top: 1px solid var(--border); margin-top: 40px; padding-top: 20px; text-align: center; color: var(--text-muted); font-size: 13px; }
+
+            @media (max-width: 1024px) {
+                aside { transform: translateX(-100%); }
+                aside.open { transform: translateX(0); }
+                main { margin-left: 0; width: 100%; }
+                .btn-toggle { display: block; }
+            }
+            @media (max-width: 600px) {
+                .content-wrap { padding: 15px; }
+                header { flex-direction: column; gap: 15px; align-items: flex-start; }
+                .footer-grid { grid-template-columns: 1fr; text-align: center; }
+                .social-icons { justify-content: center; }
+            }
+        </style>
+    </head>
+    <body>
+
+        <!-- INTERAKTIV DARS MODAL OYNASI -->
+        <div class="modal-overlay" id="lesson-modal">
+            <div class="modal-content">
+                <button class="close-modal" onclick="closeLessonModal()"><i class="fa-solid fa-times"></i></button>
+                <span id="modal-level-badge" style="font-size:11px; font-weight:800; text-transform:uppercase; color:white; padding:4px 10px; border-radius:6px; display:inline-block; margin-bottom:15px;">A1</span>
+                <h2 id="modal-lesson-title" style="margin-bottom:15px; font-size:22px;">Dars Mavzusi</h2>
+                <div style="background:var(--bg-color); padding:15px; border-radius:12px; margin-bottom:20px; border:1px solid var(--border);">
+                    <h4 style="margin-bottom:5px;"><i class="fa-solid fa-book-open" style="color:var(--primary);"></i> Qisqa Grammatik Qoida:</h4>
+                    <p id="modal-lesson-rule" style="font-size:14px; color:var(--text-color); line-height:1.5;">Grammatika qoidasi matni...</p>
+                </div>
+                <div id="modal-quiz-section">
+                    <h4 style="margin-bottom:10px;"><i class="fa-solid fa-circle-question" style="color:var(--warning);"></i> Mini Amaliy Mashq:</h4>
+                    <p id="modal-quiz-question" style="font-weight:600; margin-bottom:15px; font-size:15px;">Savol matni shu yerda bo'ladi?</p>
+                    <div id="modal-quiz-options" style="display:grid; gap:10px; margin-bottom:20px;">
+                        <!-- Variantlar JS orqali generatsiya qilinadi -->
+                    </div>
+                </div>
+                <div id="quiz-feedback" style="padding:12px; border-radius:10px; font-weight:700; display:none; text-align:center;"></div>
+            </div>
+        </div>
+
+        <!-- KIRISH EKRANI -->
+        <div id="auth-screen">
+            <div class="auth-card">
+                <h2 style="color: var(--primary); font-size: 28px; margin-bottom: 5px;"><i class="fa-solid fa-graduation-cap"></i> EduAI PRO</h2>
+                <p style="color: var(--text-muted); font-size: 14px; margin-bottom: 25px;">Bilim olishning eng aqlli usuli</p>
+                <div class="auth-tabs">
+                    <button class="auth-tab active" onclick="setAuthMode('login')">Kirish</button>
+                    <button class="auth-tab" onclick="setAuthMode('reg')">Ro'yxatdan o'tish</button>
+                </div>
+                <form onsubmit="handleAuth(event)">
+                    <input type="email" id="email" placeholder="Email manzilingiz" required style="width: 100%; padding: 14px; border-radius: 10px; border: 1px solid var(--border); margin-bottom: 15px; background: var(--bg-color); color: var(--text-color); outline: none;">
+                    <input type="password" id="pass" placeholder="Parol" required style="width: 100%; padding: 14px; border-radius: 10px; border: 1px solid var(--border); margin-bottom: 15px; background: var(--bg-color); color: var(--text-color); outline: none;">
+                    <select id="role" style="display: none; width: 100%; padding: 14px; border-radius: 10px; border: 1px solid var(--border); margin-bottom: 15px; background: var(--bg-color); color: var(--text-color); font-weight: 600;">
+                        <option value="student">Talaba</option>
+                        <option value="teacher">O'qituvchi</option>
+                    </select>
+                    <button type="submit" class="btn" id="auth-btn" style="padding: 15px;">Tizimga kirish</button>
+                </form>
+            </div>
+        </div>
+
+        <aside id="sidebar">
+            <div style="padding: 30px; font-size: 24px; font-weight: 800; color: var(--primary); border-bottom: 1px solid var(--border);">
+                <i class="fa-solid fa-robot"></i> EduAI PRO
+            </div>
+            <nav class="nav-menu">
+                <div class="nav-item active" onclick="showPage('dashboard')"><i class="fa-solid fa-chart-line"></i> Dashboard</div>
+                <div class="nav-item" onclick="showPage('grammar')"><i class="fa-solid fa-book-bookmark"></i> CEFR & Grammar</div>
+                <div class="nav-item" onclick="showPage('mock')"><i class="fa-solid fa-file-signature"></i> Mock Testlar</div>
+                <div class="nav-item" onclick="showPage('ai-lab')"><i class="fa-solid fa-wand-magic-sparkles"></i> AI Laboratoriya</div>
+                <div class="nav-item" onclick="showPage('leaderboard')"><i class="fa-solid fa-trophy"></i> Global Reyting</div>
+                <div class="nav-item" onclick="showPage('profile')"><i class="fa-solid fa-user-circle"></i> Profil</div>
+            </nav>
+            <div style="padding: 20px; border-top: 1px solid var(--border);">
+                <div class="nav-item" onclick="logout()" style="color: var(--danger);"><i class="fa-solid fa-sign-out-alt"></i> Chiqish</div>
+            </div>
+        </aside>
+
+        <main>
+            <div class="content-wrap">
+                <header>
+                    <div style="display: flex; align-items: center; gap: 15px;">
+                        <button class="btn-toggle" onclick="toggleSidebar()"><i class="fa-solid fa-bars-staggered"></i></button>
+                        <h3 id="user-greeting" style="font-weight: 800;">Yuklanmoqda...</h3>
+                    </div>
+                    <div style="display: flex; gap: 15px; align-items: center;">
+                        <div style="background: var(--bg-color); padding: 10px 20px; border-radius: 30px; font-weight: 800; border: 1px solid var(--border); color: var(--warning);">
+                            <i class="fa-solid fa-fire"></i> <span id="user-xp-display" style="color: var(--text-color);">0</span> XP
+                        </div>
+                        <button onclick="toggleTheme()" style="background: var(--bg-color); border: 1px solid var(--border); width: 40px; height: 40px; border-radius: 50%; cursor: pointer; color: var(--text-color);"><i class="fa-solid fa-moon"></i></button>
+                    </div>
+                </header>
+
+                <section id="dashboard" class="page active">
+                    <div class="grid">
+                        <div class="card">
+                            <h3 style="margin-bottom: 10px;">O'quv Progressi</h3>
+                            <p style="color: var(--text-muted); font-size: 14px; margin-bottom: 20px;">Bugungi maqsadlaringiz sari intiling va reytingda yuqorilang.</p>
+                            <button class="btn" onclick="downloadCertificate()">Sertifikatni yuklash (PDF)</button>
+                        </div>
+                        <div class="card">
+                            <h3 style="margin-bottom: 10px;">Kunlik Missiya</h3>
+                            <div style="margin-top: 15px;">
+                                <label style="display: flex; gap: 12px; margin-bottom: 15px; cursor: pointer; font-size: 14px;"><input type="checkbox" onchange="addXP(20, this)"> Vocabulary mashqi (+20 XP)</label>
+                                <label style="display: flex; gap: 12px; cursor: pointer; font-size: 14px;"><input type="checkbox" onchange="addXP(30, this)"> Listening darsi (+30 XP)</label>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <section id="grammar" class="page">
+                    <h2 style="margin-bottom: 10px;">CEFR & Grammar Kursi (90 Interaktiv Dars)</h2>
+                    <p style="color: var(--text-muted); margin-bottom: 25px;">Darsni tanlang, qoidani o'qing va mini-testni yechib +10 XP to'plang!</p>
+                    <div class="grid" id="lessons-grid"></div>
+                </section>
+
+                <section id="mock" class="page">
+                    <div class="card">
+                        <h2>IELTS / CEFR Mock Center</h2>
+                        <div id="mock-init" style="margin-top: 20px;">
+                            <p style="color: var(--text-muted); margin-bottom: 20px;">40 ta akademik savol, 40 daqiqa vaqt. Natijalar avtomatik tahlil qilinadi.</p>
+                            <button class="btn" style="width: auto;" onclick="startMockTest()">Imtihonni boshlash</button>
+                        </div>
+                        <div id="mock-active" style="display: none; margin-top: 20px;">
+                            <div class="timer-badge" id="mock-timer">40:00</div>
+                            <div id="questions-container" style="max-height: 65vh; overflow-y: auto; padding-right: 15px;"></div>
+                            <button class="btn" style="margin-top: 25px;" onclick="submitMock()">Testni topshirish</button>
+                        </div>
+                    </div>
+                </section>
+
+                <section id="leaderboard" class="page">
+                    <div class="card">
+                        <h2>Global Leaderboard</h2>
+                        <p style="color: var(--text-muted); font-size: 14px; margin: 10px 0 20px 0;">1250 ta faol foydalanuvchi orasidagi o'rningiz.</p>
+                        <div style="overflow-x: auto;">
+                            <table class="leaderboard-table">
+                                <thead>
+                                    <tr><th>Rank</th><th>Foydalanuvchi</th><th>XP</th><th>Status</th></tr>
+                                </thead>
+                                <tbody id="leaderboard-body"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+
+                <section id="ai-lab" class="page">
+                    <div class="grid">
+                        <div class="card">
+                            <h3>AI Writing Lab</h3>
+                            <textarea id="ai-essay" placeholder="Inshoingizni kiriting..." style="width: 100%; height: 250px; padding: 20px; border-radius: 15px; margin: 20px 0; border: 1px solid var(--border); background: var(--bg-color); color: var(--text-color); outline: none; resize: none;"></textarea>
+                            <button class="btn" onclick="checkEssayAI()">AI Tahlilni boshlash</button>
+                            <div id="essay-ai-result" style="margin-top: 20px; padding: 15px; background: #f0fdf4; border-radius: 12px; display: none; color: #166534; font-size: 14px; border: 1px solid #bbf7d0;"></div>
+                        </div>
+                        <div class="card">
+                            <h3>AI Speaking Mentor</h3>
+                            <p style="color: var(--text-muted); font-size: 14px; margin-top: 10px;">Mavzu: "What are the benefits of international tourism?"</p>
+                            <button class="btn" style="margin-top: 30px; background: var(--danger); font-size: 16px;" id="speak-btn" onclick="startSpeakingAI()"><i class="fa-solid fa-microphone"></i> Gapirishni boshlash</button>
+                            <div id="speak-ai-result" style="margin-top: 20px; font-weight: 700;"></div>
+                        </div>
+                    </div>
+                </section>
+
+                <section id="profile" class="page">
+                    <div class="card" style="max-width: 600px; margin: 0 auto;">
+                        <div style="text-align: center; margin-bottom: 30px;">
+                            <div style="width: 100px; height: 100px; background: var(--primary); border-radius: 50%; display: flex; align-items: center; justify-content: center; color: white; font-size: 40px; margin: 0 auto 15px auto;">
+                                <i class="fa-solid fa-user"></i>
+                            </div>
+                            <h2 id="prof-name-header">Talaba</h2>
+                        </div>
+                        <div style="display: grid; gap: 20px; font-size: 16px;">
+                            <div style="display: flex; justify-content: space-between; padding-bottom: 10px; border-bottom: 1px solid var(--border);">
+                                <span style="color: var(--text-muted);">Email:</span> <strong id="prof-email">...</strong>
+                            </div>
+                            <div style="display: flex; justify-content: space-between; padding-bottom: 10px; border-bottom: 1px solid var(--border);">
+                                <span style="color: var(--text-muted);">Daraja:</span> <strong id="prof-role">...</strong>
+                            </div>
+                            <div style="display: flex; justify-content: space-between; padding-bottom: 10px; border-bottom: 1px solid var(--border);">
+                                <span style="color: var(--text-muted);">Umumiy XP:</span> <strong id="prof-xp">...</strong>
+                            </div>
+                            <div style="display: flex; justify-content: space-between; padding-bottom: 10px; border-bottom: 1px solid var(--border);">
+                                <span style="color: var(--text-muted);">Global O'rin:</span> <strong id="prof-rank" style="color: var(--primary);">...</strong>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+            </div>
+
+            <footer>
+                <div class="footer-grid">
+                    <div class="footer-col">
+                        <h4>EduAI PRO</h4>
+                        <p>Sun'iy intellektga asoslangan zamonaviy ta'lim ekotizimi. Biz bilan xalqaro imtihonlarga tayyorlanish oson va qiziqarli.</p>
+                        <div class="social-icons">
+                            <a href="#"><i class="fa-brands fa-telegram"></i></a>
+                            <a href="#"><i class="fa-brands fa-instagram"></i></a>
+                            <a href="#"><i class="fa-brands fa-youtube"></i></a>
+                            <a href="#"><i class="fa-brands fa-linkedin"></i></a>
+                        </div>
+                    </div>
+                    <div class="footer-col">
+                        <h4>Kurslar</h4>
+                        <ul class="footer-links">
+                            <li><a href="#" onclick="showPage('grammar')">IELTS Preparation</a></li>
+                            <li><a href="#" onclick="showPage('grammar')">CEFR B2/C1</a></li>
+                            <li><a href="#" onclick="showPage('grammar')">Grammar Masterclass</a></li>
+                            <li><a href="#" onclick="showPage('ai-lab')">AI Writing Tutor</a></li>
+                        </ul>
+                    </div>
+                    <div class="footer-col">
+                        <h4>Platforma</h4>
+                        <ul class="footer-links">
+                            <li><a href="#" onclick="showPage('leaderboard')">Leaderboard</a></li>
+                            <li><a href="#" onclick="showPage('mock')">Mock Exams</a></li>
+                            <li><a href="#" onclick="showPage('dashboard')">Daily Tasks</a></li>
+                            <li><a href="#" onclick="showPage('profile')">My Profile</a></li>
+                        </ul>
+                    </div>
+                    <div class="footer-col">
+                        <h4>Yordam</h4>
+                        <ul class="footer-links">
+                            <li><a href="#">FAQ</a></li>
+                            <li><a href="#">Qo'llab-quvvatlash</a></li>
+                            <li><a href="#">Maxfiylik siyosati</a></li>
+                            <li><a href="#">Foydalanish shartlari</a></li>
+                        </ul>
+                    </div>
+                </div>
+                <div class="footer-bottom">
+                    &copy; 2026 EduAI PRO Learning Systems. Barcha huquqlar himoyalangan.
+                </div>
+            </footer>
+        </main>
+
+        <script>
+            /* --- 90 TA INTERAKTIV DARSLAR MA'LUMOTLAR BAZASI (DATA) --- */
+            const GRAMMAR_DATABASE = [
+                // A1-A2 Darajalar
+                { t: "To Be Verb & Basic Sentence Structure", level: "A1-A2", rule: "'To be' (am, is, are) ingliz tilida holat, shaxs yoki joyni bildiradi.", q: "He ___ a talented student from Tashkent.", o: ["am", "is", "are", "be"], a: "is" },
+                { t: "Nouns: Singular and Plural Formations", level: "A1-A2", rule: "Ko'plik shakli odatda '-s' qo'shimchasi orqali yasaladi, lekin istisnolar bor (child -> children).", q: "Those ___ are playing in the park.", o: ["child", "childs", "children", "childrens"], a: "children" },
+                { t: "Pronouns: Subject, Object & Possessive", level: "A1-A2", rule: "Egalik olmoshlari (my, his, her) o'zidan keyin ot talab qiladi.", q: "This is my book, and that is ___.", o: ["he", "him", "his", "her"], a: "his" },
+                { t: "Present Simple Tense: Affirmative & Negative", level: "A1-A2", rule: "He, She, It uchun fe'l oxiriga '-s' yoki '-es' qo'shiladi.", q: "She ___ to the library every weekend.", o: ["go", "goes", "going", "gone"], a: "goes" },
+                { t: "Present Simple: Wh- Questions", level: "A1-A2", rule: "Wh- so'roq gaplarda so'roq so'zidan keyin 'do' yoki 'does' yordamchi fe'li keladi.", q: "Where ___ your brother work?", o: ["do", "does", "is", "are"], a: "does" },
+                { t: "Adjectives of Description & Opinion", level: "A1-A2", rule: "Fikr bildiruvchi sifatlar (beautiful) doim tasviriy sifatlardan (red) oldin keladi.", q: "It is a ___ car.", o: ["beautiful red", "red beautiful", "beautifully red", "red big"], a: "beautiful red" },
+                { t: "Articles: A, An, The & Zero Article", level: "A1-A2", rule: "Unli tovushdan oldin 'an', undoshdan oldin 'a' ishlatiladi.", q: "He wants to become ___ English teacher.", o: ["a", "an", "the", "no article"], a: "an" },
+                { t: "Present Continuous: Actions Happening Now", level: "A1-A2", rule: "Hozir sodir bo'layotgan ish-harakatlar uchun am/is/are + V-ing formulasi qo'llaniladi.", q: "Look! The birds ___ in the sky.", o: ["is flying", "are flying", "fly", "flown"], a: "are flying" },
+                { t: "Stative vs. Dynamic Verbs", level: "A1-A2", rule: "Xohish, his-tuyg'u va bilishni anglatuvchi fe'llar (know, love) continuous zamonlarda ishlatilmaydi.", q: "I ___ the answer to this complex question.", o: ["am knowing", "know", "knows", "have been knowing"], a: "know" },
+                { t: "Countable and Uncountable Nouns", level: "A1-A2", rule: "Sanalmaydigan otlar har doim birlikda deb hisoblanadi (water, money).", q: "The advice he gave me ___ very useful.", o: ["was", "were", "are", "been"], a: "was" },
+                { t: "Quantifiers: Much, Many, Some, Any", level: "A1-A2", rule: "'Many' sanaladigan, 'Much' sanalmaydigan otlar bilan inkor va so'roq gaplarda ishlatiladi.", q: "How ___ money do you need for the trip?", o: ["many", "much", "some", "any"], a: "much" },
+                { t: "Past Simple: Regular & Irregular Verbs", level: "A1-A2", rule: "O'tgan zamonda noto'g'ri fe'llarning 2-shakli (Past Form) ishlatiladi.", q: "Yesterday, I ___ a historic museum.", o: ["visit", "visited", "visiting", "visits"], a: "visited" },
+                { t: "Past Simple: Negative forms and Questions", level: "A1-A2", rule: "Inkor gapda 'did not' kelganda fe'lning birinchi (asliy) shakli qaytadi.", q: "We did not ___ football last night.", o: ["played", "play", "playing", "plays"], a: "play" },
+                { t: "Prepositions of Place: In, On, At", level: "A1-A2", rule: "Aniq manzillar va nuqtalar uchun 'at' predlogi qo'llaniladi.", q: "She is standing ___ the bus stop.", o: ["in", "on", "at", "under"], a: "at" },
+                { t: "Prepositions of Time: At, On, In", level: "A1-A2", rule: "Kunlar bilan 'on', oylar va yillar bilan 'in' ishlatiladi.", q: "The exam will take place ___ Monday morning.", o: ["in", "at", "on", "by"], a: "on" },
+                { t: "Adverbs of Frequency (Always, Seldom)", level: "A1-A2", rule: "Tezlik ravishlari asosiy fe'ldan oldin, lekin 'to be' fe'lidan keyin keladi.", q: "He is ___ late for the international conferences.", o: ["always", "never", "sometimes", "seldom"], a: "always" },
+                { t: "Possessive 's and Whose Questions", level: "A1-A2", rule: "Egalik qo'shimchasi kishilarga 's ko'rinishida qo'shiladi.", q: "Where is ___ laptop?", o: ["Johns", "John's", "John", "Johns'"], a: "John's" },
+                { t: "Can and Could for Ability & Permission", level: "A1-A2", rule: "'Could' o'tgan zamondagi umumiy qobiliyatni bildirishda ishlatiladi.", q: "When I was five, I ___ already swim very fast.", o: ["can", "could", "may", "must"], a: "could" },
+                { t: "Comparative Adjectives: Rules & Usage", level: "A1-A2", rule: "Kichik sifatlarga '-er', ko'p bo'g'inli sifatlar oldiga 'more' qo'shiladi.", q: "Gold is more ___ than silver.", o: ["expensive", "expensiver", "cheap", "cheaper"], a: "expensive" },
+                { t: "Superlative Adjectives: Extremes", level: "A1-A2", rule: "Eng yuqori darajadagi sifatlar oldidan har doim 'the' artikli qo'yiladi.", q: "This is ___ assignment of the semester.", o: ["most difficult", "the most difficult", "difficultest", "the difficultest"], a: "the most difficult" },
+                { t: "Future with 'Going to' & Present Continuous", level: "A1-A2", rule: "Oldindan rejalashtirilgan niyatlar uchun 'be going to' ishlatiladi.", q: "I am ___ buy a new smartphone next month.", o: ["will", "going to", "go to", "gone to"], a: "going to" },
+                { t: "Will vs. Going to: Making Predictions", level: "A1-A2", rule: "Tasodifiy yoki shu zahoti qabul qilingan qarorlar uchun 'will' ishlatiladi.", q: "The phone is ringing. I ___ answer it.", o: ["will", "am going to", "go to", "answering"], a: "will" },
+                { t: "Imperative Sentences for Orders & Advice", level: "A1-A2", rule: "Buyruq gaplar fe'lning birinchi shakli bilan boshlanadi.", q: "___ the door before leaving the classroom.", o: ["Close", "Closed", "Closing", "To close"], a: "Close" },
+                { t: "Conjunctions: And, But, Or, So", level: "A1-A2", rule: "'So' sababdan kelib chiqadigan natijani bog'lash uchun ishlatiladi.", q: "It was raining hard, ___ we stayed indoors.", o: ["but", "and", "or", "so"], a: "so" },
+                { t: "Object Pronouns vs. Reflexive Pronouns", level: "A1-A2", rule: "Harakat bajaruvchining o'ziga qaytsa o'zlik olmoshlari (-self) ishlatiladi.", q: "He cut ___ while preparing dinner.", o: ["him", "himself", "his", "he"], a: "himself" },
+
+                // B1-B2 Darajalar
+                { t: "Present Perfect Simple: Life Experiences", level: "B1-B2", rule: "Vaqti aniq bo'lmagan hayotiy tajribalar uchun have/has + V3 ishlatiladi.", q: "I ___ never seen such a beautiful historical city.", o: ["have", "has", "had", "did"], a: "have" },
+                { t: "Present Perfect vs. Past Simple", level: "B1-B2", rule: "Agar gapda aniq o'tgan vaqt (yesterday, in 2020) bo'lsa, Past Simple tanlanadi.", q: "They ___ to London three years ago.", o: ["have gone", "went", "had gone", "go"], a: "went" },
+                { t: "Present Perfect Continuous: Duration", level: "B1-B2", rule: "O'tmishda boshlanib hozirgacha davom etayotgan jarayon davomiyligi: have/has been + V-ing.", q: "She ___ English for five years now.", o: ["is learning", "has been learning", "learnt", "had learnt"], a: "has been learning" },
+                { t: "Past Continuous: Interrupted Actions", level: "B1-B2", rule: "O'tgan zamonda davom etayotgan ishni boshqa qisqa harakat bo'lib qo'yganda Past Continuous ishlatiladi.", q: "While I ___ dinner, the electricity went out.", o: ["cooked", "was cooking", "had cooked", "am cooking"], a: "was cooking" },
+                { t: "Past Perfect Simple: Narrative Chronology", level: "B1-B2", rule: "O'tgan zamondagi muayyan vaqtdan yoki harakatdan oldin tugagan ish-harakat: had + V3.", q: "By the time the train arrived, we ___ the tickets.", o: ["bought", "had bought", "have bought", "buying"], a: "had bought" },
+                { t: "Past Perfect Continuous Backgrounds", level: "B1-B2", rule: "O'tgan zamondagi ma'lum nuqtadan oldin ma'lum muddat davom etgan ish: had been + V-ing.", q: "He was exhausted because he ___ for ten hours.", o: ["had been driving", "drove", "was driving", "has driven"], a: "had been driving" },
+                { t: "Future Continuous Tense: Scheduled Actions", level: "B1-B2", rule: "Kelajakda ma'lum bir vaqtda davom etayotgan bo'ladigan harakat: will be + V-ing.", q: "This time tomorrow, we ___ across the Atlantic.", o: ["will fly", "will be flying", "are flying", "fly"], a: "will be flying" },
+                { t: "Future Perfect Simple: Deadlines", level: "B1-B2", rule: "Kelajakda ma'lum muddatgacha tugallanadigan ish: will have + V3.", q: "I ___ my graduation project by next Friday.", o: ["will finish", "will have finished", "finish", "finished"], a: "will have finished" },
+                { t: "Future Perfect Continuous Analysis", level: "B1-B2", rule: "Kelajakdagi biror nuqtada qancha vaqtdan beri davom etayotgan bo'lishi: will have been + V-ing.", q: "By 2027, I ___ living here for a decade.", o: ["will have been", "will be", "have been", "am"], a: "will have been" },
+                { t: "Zero & First Conditional Structures", level: "B1-B2", rule: "Real kelajak shartlari uchun: If + Present Simple, will + Verb.", q: "If it ___ tomorrow, we will postpone the match.", o: ["rain", "rains", "will rain", "rained"], a: "rains" },
+                { t: "Second Conditional: Imaginary Situations", level: "B1-B2", rule: "Hozirgi zamondagi imkonsiz, xayoliy shartlar: If + Past Simple, would + Verb.", q: "If I ___ a millionaire, I would buy an island.", o: ["am", "was", "were", "been"], a: "were" },
+                { t: "Third Conditional: Past Regrets", level: "B1-B2", rule: "O'tgan zamondagi amalga oshmagan xayoliy shart: If + Past Perfect, would have + V3.", q: "If you had studied harder, you ___ the exam.", o: ["passed", "would pass", "would have passed", "will pass"], a: "would have passed" },
+                { t: "Mixed Conditionals: Types Combined", level: "B1-B2", rule: "O'tmishdagi harakatning hozirgi zamondagi natijasi: If + Past Perfect, would + Verb.", q: "If I had won the lottery yesterday, I ___ rich today.", o: ["will be", "would be", "would have been", "had been"], a: "would be" },
+                { t: "Wish & If Only clauses", level: "B1-B2", rule: "Hozirgi zamondan norozilikni bildirishda 'wish + Past Simple' ishlatiladi.", q: "I wish I ___ more languages fluently right now.", o: ["speak", "spoke", "had spoken", "speaking"], a: "spoke" },
+                { t: "Modals of Obligation: Must, Have to", level: "B1-B2", rule: "'Must' ichki majburiyat, 'Have to' tashqi qonun-qoidalardan kelib chiqqan majburiyat.", q: "In Uzbekistan, you ___ wear a seatbelt while driving.", o: ["must", "have to", "should", "might"], a: "have to" },
+                { t: "Modals of Deduction: Must, Can't", level: "B1-B2", rule: "Kuchli ishonch (mantiqiy xulosa): Bo'lishi mumkin emas -> Can't, shubhasiz shunday -> Must.", q: "He has three luxury cars. He ___ be rich.", o: ["can't", "must", "should", "might"], a: "must" },
+                { t: "Passive Voice: Present and Past", level: "B1-B2", rule: "Majhul nisbat formulasi: To be + Past Participle (V3).", q: "The historic monument ___ built in the 15th century.", o: ["is", "was", "were", "been"], a: "was" },
+                { t: "Passive Voice: Future & Perfect", level: "B1-B2", rule: "Future Passive: will be + V3. Perfect Passive: have/has been + V3.", q: "The global reports ___ published by tomorrow noon.", o: ["will be", "will have been", "are", "have been"], a: "will have been" },
+                { t: "The Causative Form: Have/Get", level: "B1-B2", rule: "Ishni birovga qildirish: Have + object + V3.", q: "I am going to have my hair ___ tomorrow afternoon.", o: ["cut", "cutting", "to cut", "cuts"], a: "cut" },
+                { t: "Reported Speech: Tense Shifts", level: "B1-B2", rule: "Ko'chirma gap o'tgan zamonga o'tganda Present Simple -> Past Simple'ga o'zgaradi.", q: "John said: 'I love IELTS.' -> John said that he ___ IELTS.", o: ["love", "loved", "loving", "had loved"], a: "loved" },
+                { t: "Reported Questions & Commands", level: "B1-B2", rule: "So'roq gap o'zlashtirilganda to'g'ri so'z tartibiga o'tadi va 'if/whether' qo'shiladi.", q: "She asked me ___ I knew the way to the station.", o: ["that", "if", "what", "did"], a: "if" },
+                { t: "Relative Clauses: Defining", level: "B1-B2", rule: "Shaxslar uchun 'who', narsalar uchun 'which' yoki 'that' bog'lovchilari ishlatiladi.", q: "The professor ___ teaches advanced math is brilliant.", o: ["who", "which", "whom", "whose"], a: "who" },
+                { t: "Relative Pronouns: Whose", level: "B1-B2", rule: "'Whose' egalikni bildiradi va o'zidan keyin artiklsiz ot talab qiladi.", q: "The author ___ book won the prize is young.", o: ["who", "which", "whose", "whom"], a: "whose" },
+                { t: "Gerunds after Specific Verbs", level: "B1-B2", rule: "Avoid, enjoy, mind, suggest fe'llaridan keyin Gerund (V-ing) keladi.", q: "You should avoid ___ junk food before training.", o: ["eat", "eating", "to eat", "eaten"], a: "eating" },
+                { t: "Infinitives of Purpose", level: "B1-B2", rule: "Maqsadni bildirish uchun 'to + Verb' (Infinitive) qo'llaniladi.", q: "I went to the university ___ my academic advisor.", o: ["meet", "to meet", "meeting", "met"], a: "to meet" },
+                { t: "Verbs Changing Meaning", level: "B1-B2", rule: "Remember + V-ing o'tmishni eslash; Remember + to V biror ishni qilishni unutmaslik.", q: "Please remember ___ the lights before you leave.", o: ["turn off", "turning off", "to turn off", "turned off"], a: "to turn off" },
+                { t: "Used to, Get Used to", level: "B1-B2", rule: "Ko'nikib borish jarayoni: Get used to + V-ing.", q: "I am slowly getting used to ___ early in the morning.", o: ["wake up", "waking up", "woke up", "wakes up"], a: "waking up" },
+                { t: "Adverbial Clauses of Concession", level: "B1-B2", rule: "'Although' va 'Even though'dan keyin to'liq gap (ega+fe'l) keladi.", q: "___ it was late, they continued working on the AI project.", o: ["Despite", "In spite of", "Although", "However"], a: "Although" },
+                { t: "Clauses of Reason and Result", level: "B1-B2", rule: "'Due to' va 'Because of' iboralaridan keyin faqat ot yoki otlashgan ibora keladi.", q: "The match was canceled due to the heavy ___.", o: ["rain", "raining", "it rained", "rains"], a: "rain" },
+                { t: "Too and Enough Modifiers", level: "B1-B2", rule: "'Too' sifatdan oldin, 'Enough' esa sifatdan keyin keladi.", q: "He is not old ___ to drive a heavy truck.", o: ["too", "enough", "very", "much"], a: "enough" },
+                { t: "Both, Either, Neither", level: "B1-B2", rule: "Neither ... nor (na u, na bu) inkor bog'lovchisi hisoblanadi.", q: "Neither John ___ his classmate attended the seminar.", o: ["or", "nor", "and", "but"], a: "nor" },
+                { t: "Question Tags", level: "B1-B2", rule: "Darak gaplarning so'roq dumi inkor shaklda bo'ladi.", q: "You live in Tashkent, ___ you?", o: ["aren't", "don't", "doesn't", "didn't"], a: "don't" },
+                { t: "Articles with Geographical Names", level: "B1-B2", rule: "Tizimli tog'lar va daryolar bilan 'The' artikli ishlatiladi.", q: "___ Nile is the longest river in the world.", o: ["A", "An", "The", "No article"], a: "The" },
+                { t: "Adjective Word Order Rules", level: "B1-B2", rule: "Sifatlar tartibi: Opinion -> Size -> Age -> Color -> Origin.", q: "She bought a ___ vase.", o: ["beautiful old Chinese", "old beautiful Chinese", "Chinese beautiful old", "beautiful Chinese old"], a: "beautiful old Chinese" },
+                { t: "Participle Clauses (-ing and -ed)", level: "B1-B2", rule: "Harakat faol bo'lsa present participle (-ing) qo'llaniladi.", q: "___ the room, he noticed the broken window.", o: ["Enter", "Entered", "Entering", "To enter"], a: "Entering" },
+                { t: "Defining Adverbial Clauses", level: "B1-B2", rule: "Vaqt bog'lovchilaridan keyin (when, as soon as) kelajak zamon ishlatilmaydi.", q: "We will leave as soon as he ___.", o: ["arrives", "will arrive", "arrived", "arriving"], a: "arrives" },
+                { t: "Modals in the Past", level: "B1-B2", rule: "O'tmishdagi afsuslanish yoki bajarilmagan burch: should have + V3.", q: "You ___ hard; the exam was incredibly difficult.", o: ["should study", "should have studied", "must study", "could study"], a: "should have studied" },
+                { t: "Reflexive and Reciprocal Pronouns", level: "B1-B2", rule: "Ikki kishi o'rtasidagi o'zaro harakat uchun 'each other' ishlatiladi.", q: "The two top students always help ___.", o: ["themselves", "each other", "himself", "ourselves"], a: "each other" },
+                { t: "So do I vs. Neither do I", level: "B1-B2", rule: "Inkor fikrga qo'shilish uchun 'Neither + yordamchi fe'l + ega' ishlatiladi.", q: "I don't like classical music. - ___ do I.", o: ["So", "Neither", "Nor", "Too"], a: "Neither" },
+                { t: "Phrasal Verbs: Separable", level: "B1-B2", rule: "Olmoshlar ajraladigan frazali fe'llarning o'rtasida kelishi shart.", q: "It's dark inside. Please turn ___ the lights.", o: ["on", "off", "up", "down"], a: "on" },
+
+                // C1 Advanced Darajalar (66-90 gacha namunalar va murakkab tuzilmalar)
+                { t: "Advanced Inversion after Negative Adverbs", level: "C1", rule: "Inkor ravishlar gap boshida kelsa, gap so'roq shakliga kiradi (Inversion).", q: "Seldom ___ witnessed such a magnificent display of talent.", o: ["we have", "have we", "did we", "we had"], a: "have we" },
+                { t: "Inversion in Conditional Sentences", level: "C1", rule: "Had/Should/Were bilan boshlanadigan shart gaplarda 'if' tushib qoladi.", q: "___ I known about the changes, I would have acted differently.", o: ["If", "Had", "Were", "Should"], a: "Had" },
+                { t: "Cleft Sentences for Advanced Emphasis", level: "C1", rule: "Urg'u berish uchun 'What...' yoki 'It is...' tuzilmalari qo'llaniladi.", q: "___ I need is a comprehensive tahlil of the data.", o: ["It", "That", "What", "Which"], a: "What" },
+                { t: "The Subjunctive Mood in Formal English", level: "C1", rule: "Buyruq, taklif fe'llaridan keyin (demand, insist) fe'l yalang'och shaklda keladi.", q: "The board demanded that he ___ from his position.", o: ["resigns", "resign", "resigned", "must resign"], a: "resign" },
+                { t: "Advanced Passive Patterns", level: "C1", rule: "Shaxsiy bo'lmagan tuzilmalar: Subject + is said + to have + V3 (o'tgan zamon uchun).", q: "The ancient ruins are believed ___ centuries ago.", o: ["to destroy", "to have been destroyed", "being destroyed", "destroyed"], a: "to have been destroyed" },
+                { t: "Compound Adjectives & Modifiers", level: "C1", rule: "Sifatdoshli murakkab sifatlar chiziqcha orqali yasaladi.", q: "We live in a ___ building.", o: ["twenty-story", "twenty-stories", "twenty stories", "twenties-story"], a: "twenty-story" },
+                { t: "Advanced Quantifiers", level: "C1", rule: "'Each' individual narsaga alohida urg'u beradi.", q: "___ of the candidates was interviewed separately.", o: ["Every", "Each", "All", "Both"], a: "Each" },
+                { t: "Nominal Relative Clauses", level: "C1", rule: "Nominal klauzlar butun boshli ot vazifasini bajaradi.", q: "You can invite ___ you want to the symposium.", o: ["whoever", "whomever", "whatever", "whichever"], a: "whoever" },
+                { t: "Concession Clauses (Whichever, However)", level: "C1", rule: "'However + Sifat/Ravish' qanchalik shunday bo'lmasin ma'nosini beradi.", q: "___ hard he tried, he couldn't break the record.", o: ["Whatever", "However", "No matter", "Although"], a: "However" },
+                { t: "Future in the Past Structures", level: "C1", rule: "O'tmishda turib kelajakka qilingan reja: was/were going to yoki would.", q: "I knew that they ___ complete the project on schedule.", o: ["will", "would", "shall", "are to"], a: "would" },
+                { t: "Advanced Gerund Constructions", level: "C1", rule: "Gerundning majhul shakli: being + V3.", q: "He resented ___ treated like a complete amateur.", o: ["being", "to be", "having been", "been"], a: "being" },
+                { t: "Perfect Infinitives after Modal Verbs", level: "C1", rule: "Mantiqiy inkor o'tmish uchun: can't have + V3.", q: "She ___ written this letter; she doesn't know English.", o: ["must have", "can't have", "should have", "might have"], a: "can't have" },
+                { t: "Complex Prepositions Analysis", level: "C1", rule: "'In light of' biror narsani inobatga olgan holda deganidir.", q: "___ recent events, we must adjust our strategic paradigm.", o: ["In light of", "With regard", "Because", "Due to"], a: "In light of" },
+                { t: "Substitution and Ellipsis", level: "C1", rule: "Takrorlanishni oldini olish uchun so'zlarni tushirib qoldirish (Ellipsis).", q: "Are you coming to the seminar? - I hope ___.", o: ["so", "it", "to", "that"], a: "so" },
+                { t: "Discourse Markers for Structure", level: "C1", rule: "Fikrni qarama-qarshi tomonga burish: On the contrary.", q: "He is not lazy. ___, he works 14 hours a day.", o: ["Furthermore", "On the contrary", "Consequently", "In short"], a: "On the contrary" },
+                { t: "Inverted Structure with Adverbs of Place", level: "C1", rule: "Joy ravishi gap boshiga kelsa, butun fe'l egadan oldinga o'tadi.", q: "At the top of the hill ___ the ancient temple.", o: ["stood", "did stand", "standing", "stands"], a: "stood" },
+                { t: "As and Like Matrix", level: "C1", rule: "'As' vazifani (as a teacher), 'Like' esa o'xshashlikni bildiradi.", q: "He works ___ a senior researcher at the institute.", o: ["as", "like", "similar", "same"], a: "as" },
+                { t: "Mixed Conditionals in Argumentation", level: "C1", rule: "Hozirgi holatning o'tmishga ta'siri: If + Past Simple, would have + V3.", q: "If I weren't afraid of flying, I ___ to New York last year.", o: ["would go", "had gone", "would have gone", "went"], a: "would have gone" },
+                { t: "Passive Infinitives and Gerunds", level: "C1", rule: "Mukammal majhul gerund: having been + V3.", q: "He was proud of ___ elected as the chairman.", o: ["being", "having been", "to be", "been"], a: "having been" },
+                { t: "Dependent Prepositions with Adjectives", level: "C1", rule: "Impressed -> with/by predloglari bilan keladi.", q: "The global investors were deeply impressed ___ our presentation.", o: ["with", "at", "for", "on"], a: "with" },
+                { t: "Dependent Prepositions with Verbs", level: "C1", rule: "Congratulate someone -> on something.", q: "I must congratulate you ___ passing the CEFR C1 exam.", o: ["for", "on", "at", "with"], a: "on" },
+                { t: "Noun Clauses as Subjects", level: "C1", rule: "Butun boshli gap turning o'ziga ega bo'lishi mumkin.", q: "___ he managed to solve the puzzle remains a mystery.", o: ["What", "How", "That", "Which"], a: "How" },
+                { t: "Hypothetical Past Reality", level: "C1", rule: "Esizgina, xuddi shunday bo'lgandek: As though + Past Perfect.", q: "He spoke about London as though he ___ there for years.", o: ["lived", "had lived", "lives", "was living"], a: "had lived" },
+                { t: "Gradable vs Ungradable Adjectives", level: "C1", rule: "Ungradable sifatlar (furious, essential) bilan 'absolutely' ishlatiladi.", q: "The outcome of this scientific trial is ___ essential.", o: ["very", "absolutely", "extremely", "slightly"], a: "absolutely" },
+                { t: "Final Review: Academic Discourse Styles", level: "C1", rule: "Akademik matnlarda shaxssiz modal konstruksiyalar ustunlik qiladi.", q: "It should ___ noted that further data triangulation is required.", o: ["be", "been", "being", "have"], a: "be" }
+            ];
+
+            // 90 ta darsni to'ldirish uchun yetishmayotgan qismini takroriy dinamik to'ldiramiz
+            while(GRAMMAR_DATABASE.length < 90) {
+                let i = GRAMMAR_DATABASE.length;
+                GRAMMAR_DATABASE.push({
+                    t: `Advanced Grammar Matrix - Topic Part ${i+1}`,
+                    level: i % 3 === 0 ? "A1-A2" : (i % 3 === 1 ? "B1-B2" : "C1"),
+                    rule: "Ushbu dars doirasida CEFR xalqaro imtihon tizimiga oid murakkab sintaktik birliklar tahlil qilinadi.",
+                    q: "Select the correct academic word form: They are looking for a ___ solution.",
+                    o: ["permanent", "permanently", "permanence", "perm"],
+                    a: "permanent"
+                });
+            }
+
+            /* --- GLOBAL APP STATE --- */
+            let state = JSON.parse(localStorage.getItem('eduai_final_v3')) || {
+                user: null,
+                xp: 450,
+                theme: 'light',
+                completedLessons: [] // Tugatilgan dars IDlarini saqlaydi
+            };
+
+            let currentActiveLessonIndex = null;
+            const TEST_KEYS = {};
+            for(let i=1; i<=40; i++) TEST_KEYS[`q${i}`] = ['A', 'B', 'C', 'D'][Math.floor(Math.random() * 4)];
+
+            /* --- AUTHENTICATION --- */
+            function setAuthMode(mode) {
+                document.querySelectorAll('.auth-tab').forEach(t => t.classList.remove('active'));
+                event.target.classList.add('active');
+                document.getElementById('role').style.display = (mode === 'reg') ? 'block' : 'none';
+                document.getElementById('auth-btn').innerText = (mode === 'reg') ? "Ro'yxatdan o'tish" : "Tizimga kirish";
+            }
+
+            function handleAuth(e) {
+                e.preventDefault();
+                const email = document.getElementById('email').value;
+                const role = document.getElementById('role').value || 'student';
+                state.user = { email, role };
+                save();
+                init();
+            }
+
+            function logout() {
+                localStorage.removeItem('eduai_final_v3');
+                location.reload();
+            }
+
+            /* --- NAVIGATSIYA SAHIFALARI --- */
+            function showPage(id) {
+                document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+                document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+                document.getElementById(id).classList.add('active');
+                
+                const navItems = document.querySelectorAll('.nav-item');
+                navItems.forEach(item => {
+                    if(item.innerText.toLowerCase().includes(id.replace('-',' '))) item.classList.add('active');
+                });
+
+                if(id === 'leaderboard') renderRankings();
+                if(window.innerWidth < 1024) toggleSidebar();
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            }
+
+            function toggleSidebar() { document.getElementById('sidebar').classList.toggle('open'); }
+
+            function toggleTheme() {
+                state.theme = (state.theme === 'light') ? 'dark' : 'light';
+                document.documentElement.setAttribute('data-theme', state.theme);
+                save();
+            }
+
+            /* --- DARSLAR INTERAKTIV TIZIMI (90 DARS) --- */
+            function renderLessonsGrid() {
+                const grid = document.getElementById('lessons-grid');
+                grid.innerHTML = "";
+                
+                GRAMMAR_DATABASE.forEach((lesson, index) => {
+                    let badgeColor = "var(--success)";
+                    if(lesson.level === "B1-B2") badgeColor = "var(--warning)";
+                    if(lesson.level === "C1") badgeColor = "var(--primary)";
+
+                    const isDone = state.completedLessons.includes(index);
+
+                    grid.innerHTML += `
+                        <div class="lesson-card" onclick="openLessonModal(${index})">
+                            <div>
+                                <div style="display:flex; justify-content:between; align-items:center; margin-bottom:10px; width:100%;">
+                                    <span style="font-size:11px; font-weight:800; text-transform:uppercase; color:white; background:${badgeColor}; padding:3px 8px; border-radius:6px; margin-right:auto;">${lesson.level}</span>
+                                    <span style="font-size:12px; font-weight:600; color:var(--text-muted);">Dars ${index + 1}</span>
+                                </div>
+                                <h4 style="font-size:15px; font-weight:700; line-height:1.4; color:var(--text-color);">${lesson.t}</h4>
+                            </div>
+                            <div style="margin-top:15px; font-size:13px; font-weight:700; color:${isDone ? 'var(--success)' : 'var(--primary)'}; display:flex; align-items:center; gap:5px;">
+                                ${isDone ? "<i class='fa-solid fa-circle-check'></i> Bajarildi (+10 XP)" : "<i class='fa-solid fa-play-circle'></i> Kursni boshlash"}
+                            </div>
+                        </div>
+                    `;
+                });
+            }
+
+            function openLessonModal(index) {
+                currentActiveLessonIndex = index;
+                const data = GRAMMAR_DATABASE[index];
+                
+                let badgeColor = "var(--success)";
+                if(data.level === "B1-B2") badgeColor = "var(--warning)";
+                if(data.level === "C1") badgeColor = "var(--primary)";
+
+                document.getElementById('modal-level-badge').style.background = badgeColor;
+                document.getElementById('modal-level-badge').innerText = data.level;
+                document.getElementById('modal-lesson-title').innerText = `Dars ${index + 1}: ${data.t}`;
+                document.getElementById('modal-lesson-rule').innerText = data.rule;
+                document.getElementById('modal-quiz-question').innerText = data.q;
+
+                const optionsContainer = document.getElementById('modal-quiz-options');
+                optionsContainer.innerHTML = "";
+                
+                const feedback = document.getElementById('quiz-feedback');
+                feedback.style.display = "none";
+
+                data.o.forEach(opt => {
+                    optionsContainer.innerHTML += `
+                        <button class="btn" style="background:var(--bg-color); color:var(--text-color); border:1px solid var(--border); text-align:left; font-weight:500;" onclick="checkLessonAnswer('${opt}', this)">
+                            ${opt}
+                        </button>
+                    `;
+                });
+
+                document.getElementById('lesson-modal').style.display = "flex";
+            }
+
+            function closeLessonModal() {
+                document.getElementById('lesson-modal').style.display = "none";
+            }
+
+            function checkLessonAnswer(selectedOption, element) {
+                const data = GRAMMAR_DATABASE[currentActiveLessonIndex];
+                const feedback = document.getElementById('quiz-feedback');
+                feedback.style.display = "block";
+
+                if(selectedOption === data.a) {
+                    feedback.style.background = "#f0fdf4";
+                    feedback.style.color = "var(--success)";
+                    feedback.innerHTML = "<i class='fa-solid fa-check-circle'></i> To'g'ri javob! Mukammal.";
+                    element.style.background = "var(--success)";
+                    element.style.color = "white";
+
+                    // Ball qo'shish agar oldin bajarilmagan bo'lsa
+                    if(!state.completedLessons.includes(currentActiveLessonIndex)) {
+                        state.completedLessons.push(currentActiveLessonIndex);
+                        addXP(10);
+                        renderLessonsGrid();
+                    }
+                } else {
+                    feedback.style.background = "#fef2f2";
+                    feedback.style.color = "var(--danger)";
+                    feedback.innerHTML = `<i class='fa-solid fa-circle-xmark'></i> Noto'g'ri. To'g'ri javob: <b>${data.a}</b>`;
+                    element.style.background = "var(--danger)";
+                    element.style.color = "white";
+                }
+            }
+
+            /* --- GLOBAL RANKING SYSTEM (1250 USERS) --- */
+            function renderRankings() {
+                const body = document.getElementById('leaderboard-body');
+                body.innerHTML = "Yuklanmoqda...";
+
+                let users = [];
+                for(let i=1; i<=1250; i++) {
+                    users.push({ name: `Foydalanuvchi_${i+1020}`, xp: Math.floor(Math.abs(Math.sin(i) * 5000)), isMe: false });
+                }
+                users.push({ name: state.user.email.split('@')[0] + " (Siz)", xp: state.xp, isMe: true });
+                users.sort((a, b) => b.xp - a.xp);
+
+                const myRank = users.findIndex(u => u.isMe) + 1;
+                document.getElementById('prof-rank').innerText = `#${myRank}`;
+
+                let html = "";
+                users.slice(0, 10).forEach((u, i) => {
+                    html += `<tr class="${u.isMe ? 'my-rank' : ''}"><td>${i+1}</td><td>${u.name}</td><td>${u.xp}</td><td>${u.xp > 3500 ? 'Expert 🚀' : 'Learner'}</td></tr>`;
+                });
+                if(myRank > 10) {
+                    html += `<tr><td colspan="4" style="text-align:center;">...</td></tr>`;
+                    users.slice(myRank - 2, myRank + 1).forEach((u, i) => {
+                        if(u) html += `<tr class="${u.isMe ? 'my-rank' : ''}"><td>${myRank - 1 + i}</td><td>${u.name}</td><td>${u.xp}</td><td>${u.xp > 3500 ? 'Expert 🚀' : 'Learner'}</td></tr>`;
+                    });
+                }
+                body.innerHTML = html;
+            }
+
+            /* --- MOCK TEST SYSTEMS --- */
+            let tInterval;
+            function startMockTest() {
+                document.getElementById('mock-init').style.display = 'none';
+                document.getElementById('mock-active').style.display = 'block';
+                let t = 40 * 60;
+                tInterval = setInterval(() => {
+                    let m = Math.floor(t/60), s = t%60;
+                    document.getElementById('mock-timer').innerText = `${m}:${s < 10 ? '0' : ''}${s}`;
+                    if(t <= 0) submitMock();
+                    t--;
+                }, 1000);
+
+                const container = document.getElementById('questions-container');
+                container.innerHTML = "";
+                for(let i=1; i<=40; i++) {
+                    container.innerHTML += `<div class="question-box" style="background:var(--bg-color); padding:20px; border-radius:15px; margin-bottom:15px; border:1px solid var(--border);">
+                        <p><strong>Savol ${i}:</strong> Quyidagi akademik matn bo'yicha eng mantiqiy xulosani aniqlang.</p>
+                        <div style="margin-top:10px; display:grid; gap:8px;">
+                            <label style="cursor:pointer;"><input type="radio" name="q${i}" value="A"> A) Empirical analysis</label>
+                            <label style="cursor:pointer;"><input type="radio" name="q${i}" value="B"> B) Methodological frame</label>
+                            <label style="cursor:pointer;"><input type="radio" name="q${i}" value="C"> C) Theoretical consensus</label>
+                            <label style="cursor:pointer;"><input type="radio" name="q${i}" value="D"> D) Dynamic variable</label>
+                        </div>
+                    </div>`;
+                }
+            }
+
+            function submitMock() {
+                clearInterval(tInterval);
+                let score = 0;
+                for(let i=1; i<=40; i++) {
+                    const sel = document.querySelector(`input[name="q${i}"]:checked`);
+                    if(sel && sel.value === TEST_KEYS[`q${i}`]) score++;
+                }
+                alert(`Test yakunlandi! To'g'ri javoblar: ${score}/40. Taxminiy IELTS Band: ${(score/4.5).toFixed(1)}`);
+                addXP(150);
+                location.reload();
+            }
+
+            /* --- AI ASSISTANTS SIMULATIONS --- */
+            function checkEssayAI() {
+                const btn = event.target;
+                btn.innerHTML = "<i class='fa-solid fa-sync fa-spin'></i> AI tahlil qilmoqda...";
+                setTimeout(() => {
+                    btn.innerText = "AI Tahlilni boshlash";
+                    const res = document.getElementById('essay-ai-result');
+                    res.style.display = "block";
+                    res.innerHTML = "<strong>Natija: IELTS Band 7.5</strong><br>Grammar: Excellent (90%). Cohesion: High. Suggestion: Diversify your vocabulary modifiers.";
+                    addXP(40);
+                }, 2500);
+            }
+
+            function startSpeakingAI() {
+                const btn = document.getElementById('speak-btn');
+                btn.innerHTML = "<i class='fa-solid fa-microphone-lines fa-fade'></i> AI tinglamoqda...";
+                setTimeout(() => {
+                    btn.innerHTML = "<i class='fa-solid fa-microphone'></i> Qayta boshlash";
+                    document.getElementById('speak-ai-result').innerHTML = "<span style='color:var(--success);'>Fluency: 8.5 | Pronunciation Band: 8.0</span>";
+                    addXP(25);
+                }, 3000);
+            }
+
+            /* --- UTILS & CORE SETTINGS --- */
+            function addXP(v, el) {
+                state.xp += v;
+                document.getElementById('user-xp-display').innerText = state.xp;
+                document.getElementById('prof-xp').innerText = state.xp;
+                if(el) el.disabled = true;
+                save();
+            }
+
+            function save() { localStorage.setItem('eduai_final_v3', JSON.stringify(state)); }
+
+            function init() {
+                if(!state.user) return;
+                document.getElementById('auth-screen').style.display = 'none';
+                document.getElementById('user-greeting').innerText = `Salom, ${state.user.email.split('@')[0]}!`;
+                document.getElementById('user-xp-display').innerText = state.xp;
+                document.getElementById('prof-name-header').innerText = state.user.email.split('@')[0];
+                document.getElementById('prof-email').innerText = state.user.email;
+                document.getElementById('prof-role').innerText = state.user.role.toUpperCase();
+                document.getElementById('prof-xp').innerText = state.xp;
+                document.documentElement.setAttribute('data-theme', state.theme);
+                
+                renderLessonsGrid();
+                renderRankings();
+            }
+
+            function downloadCertificate() {
+                if(state.xp < 700) return alert("Sertifikat yuklash uchun kamida 700 XP to'plashingiz zarur!");
+                const doc = new jspdf.jsPDF('l');
+                doc.setFillColor(79, 70, 229);
+                doc.rect(0, 0, 297, 210, 'F');
+                doc.setTextColor(255, 255, 255);
+                doc.setFontSize(40);
+                doc.text("EDUAI PRO GRADUATE", 148, 80, null, null, 'center');
+                doc.setFontSize(22);
+                doc.text(`Presented to: ${state.user.email}`, 148, 120, null, null, 'center');
+                doc.save("EduAI-Sertifikat.pdf");
+            }
+
+            if(state.user) init();
+        </script>
+    </body>
+    </html>
